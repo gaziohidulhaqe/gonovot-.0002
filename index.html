@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <title>গণভোট ও সংস্কার ফলাফল</title>
+    <!-- SheetJS লাইব্রেরি যা এক্সেল ফাইল তৈরি করবে -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .vote-card { background: #fff; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 350px; text-align: center; }
+        input, select { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        .btn-group { display: flex; gap: 10px; justify-content: center; margin-top: 15px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; color: white; }
+        .yes { background-color: #27ae60; }
+        .no { background-color: #e74c3c; }
+        #stats { margin-top: 20px; text-align: left; font-size: 14px; border-top: 1px solid #eee; padding-top: 10px; }
+        .admin-section { margin-top: 20px; padding: 10px; background: #f8f9fa; border: 1px dashed #ccc; }
+    </style>
+</head>
+<body>
+
+<div class="vote-card">
+    <h2>গণভোট</h2>
+    <input type="text" id="phone" placeholder="মোবাইল নম্বর (১১ ডিজিট)" required>
+    <select id="gender">
+        <option value="">আপনার লিঙ্গ নির্বাচন করুন</option>
+        <option value="ছেলে">ছেলে</option>
+        <option value="মেয়ে">মেয়ে</option>
+    </select>
+    
+    <div class="btn-group">
+        <button class="btn yes" onclick="castVote('হ্যাঁ')">হ্যাঁ</button>
+        <button class="btn no" onclick="castVote('না')">না</button>
+    </div>
+    
+    <div id="result"></div>
+    <div id="stats"></div>
+
+    <div class="admin-section">
+        <input type="password" id="adminPass" placeholder="অ্যাডমিন পাসওয়ার্ড">
+        <button onclick="downloadExcel()" style="background:#2980b9; color:white; border:none; padding:8px; border-radius:5px; cursor:pointer;">Excel ডাউনলোড করুন</button>
+    </div>
+</div>
+
+<script>
+    const ADMIN_PASSWORD = "660001"; // পাসওয়ার্ড পরিবর্তন করুন
+
+    function castVote(choice) {
+        const phone = document.getElementById('phone').value.trim();
+        const gender = document.getElementById('gender').value;
+        const resultDiv = document.getElementById('result');
+
+        if (phone.length < 11 || isNaN(phone) || !gender) {
+            resultDiv.innerHTML = '<b style="color:red">সঠিক তথ্য দিন।</b>';
+            return;
+        }
+
+        let votes = JSON.parse(localStorage.getItem('userVotes') || '[]');
+        if (votes.some(v => v.phone === phone)) {
+            resultDiv.innerHTML = '<b style="color:orange">এই নম্বরটি আগেই ভোট দিয়েছে।</b>';
+            return;
+        }
+
+        votes.push({ মোবাইল: phone, মতামত: choice, লিঙ্গ: gender, সময়: new Date().toLocaleString() });
+        localStorage.setItem('userVotes', JSON.stringify(votes));
+        updateStats(votes);
+        resultDiv.innerHTML = `<b style="color:#27ae60">ধন্যবাদ! ভোট গৃহীত হয়েছে।</b>`;
+        document.getElementById('phone').value = '';
+    }
+
+    function updateStats(votes) {
+        let total = votes.length;
+        document.getElementById('stats').innerHTML = `<p><strong>মোট ভোট: ${total}</strong></p>`;
+    }
+
+    // এক্সেল ডাউনলোড ফাংশন
+    function downloadExcel() {
+        const pass = document.getElementById('adminPass').value;
+        if (pass !== ADMIN_PASSWORD) {
+            alert("ভুল পাসওয়ার্ড!");
+            return;
+        }
+
+        const votes = JSON.parse(localStorage.getItem('userVotes') || '[]');
+        if (votes.length === 0) {
+            alert("কোনো ডাটা নেই!");
+            return;
+        }
+
+        // এক্সেল ফাইল তৈরি করা
+        const worksheet = XLSX.utils.json_to_sheet(votes);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "VoterList");
+        
+        // ফাইল ডাউনলোড করা
+        XLSX.writeFile(workbook, "Voter_List.xlsx");
+    }
+
+    window.onload = () => updateStats(JSON.parse(localStorage.getItem('userVotes') || '[]'));
+</script>
+
+</body>
+</html>
